@@ -30,7 +30,7 @@ h1 { color: var(--foreground); font-size: clamp(2.5rem, 6vw, 4.7rem); font-weigh
 .cube-stage { position: relative; width: 180px; height: 170px; display: grid; place-items: center; }
 .upload-cube { width: 174px; height: 164px; overflow: visible; filter: drop-shadow(0 20px 21px rgba(0,0,0,.55)); animation: cube-float 5s ease-in-out infinite; }
 .cube-art { transform-origin: 90px 82px; }
-.cube-upload-mark { filter: drop-shadow(0 0 5px rgba(255,255,255,.55)); }
+.cube-signal { opacity: .78; filter: drop-shadow(0 0 5px rgba(255,255,255,.55)); }
 .upload-copy { text-align: center; display: grid; gap: 8px; } .upload-copy strong { font-size: 15px; font-weight: 500; color: #f1f1f1; } .upload-copy span { color: var(--subtle); font-size: 12px; }
 .selected-workflow { padding: 26px; display: grid; gap: 26px; }
 .file-row { display: flex; align-items: center; gap: 13px; padding: 14px; border: 1px solid var(--line-soft); border-radius: 10px; background: rgba(255,255,255,.025); }

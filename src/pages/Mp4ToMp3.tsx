@@ -21,9 +21,9 @@ const UploadCube = () => (
       <path d="M90 31 126 52 90 72 54 52Z" fill="none" stroke="#fff" strokeOpacity=".22" />
       <path d="M51 58 90 81v49" fill="none" stroke="#fff" strokeOpacity=".16" />
       <path d="M129 58 90 81v49" fill="none" stroke="#fff" strokeOpacity=".1" />
-      <g className="cube-upload-mark" transform="translate(73 91)">
-        <path d="M17 25V3m0 0-7 7m7-7 7 7" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M6 17v8h22v-8" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <g className="cube-signal" transform="translate(61 84)">
+        <path d="M5 31h5V21h5v-8h5v16h5V8h5v21h5V16h5v10h5v5" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M5 37h40" fill="none" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" strokeOpacity=".55" />
       </g>
     </g>
   </svg>
