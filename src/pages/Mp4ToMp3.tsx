@@ -1,104 +1,98 @@
-import { messageApi } from "../components";
-import { ChangeEvent, useRef, useState, DragEvent } from "react";
-import { useForceUpdate } from "../hooks/useForceUpdate";
+import { ChangeEvent, DragEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { messageApi } from "../components";
 import { extractAudioFromVideo } from "../utils/audioExtractor";
+
+type Bitrate = "128k" | "192k" | "320k";
+
+const UploadCube = () => (
+  <svg viewBox="0 0 180 170" aria-hidden="true" className="upload-cube">
+    <defs>
+      <linearGradient id="cube-top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f5f5f5" stopOpacity=".42" /><stop offset="1" stopColor="#777" stopOpacity=".08" /></linearGradient>
+      <linearGradient id="cube-left" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d8d8d8" stopOpacity=".27" /><stop offset="1" stopColor="#333" stopOpacity=".16" /></linearGradient>
+      <linearGradient id="cube-right" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#aaa" stopOpacity=".2" /><stop offset="1" stopColor="#111" stopOpacity=".6" /></linearGradient>
+      <filter id="cube-glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="8" result="blur" /><feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+    </defs>
+    <ellipse cx="90" cy="153" rx="48" ry="8" fill="#fff" opacity=".15" filter="url(#cube-glow)" />
+    <g className="cube-art" filter="url(#cube-glow)">
+      <path d="M90 18 143 49 90 80 37 49Z" fill="url(#cube-top)" stroke="#e9e9e9" strokeOpacity=".75" />
+      <path d="M37 49 90 80v65l-53-31Z" fill="url(#cube-left)" stroke="#e9e9e9" strokeOpacity=".7" />
+      <path d="M143 49 90 80v65l53-31Z" fill="url(#cube-right)" stroke="#e9e9e9" strokeOpacity=".7" />
+      <path d="M90 31 126 52 90 72 54 52Z" fill="none" stroke="#fff" strokeOpacity=".22" />
+      <path d="M51 58 90 81v49" fill="none" stroke="#fff" strokeOpacity=".16" />
+      <path d="M129 58 90 81v49" fill="none" stroke="#fff" strokeOpacity=".1" />
+      <g className="cube-upload-mark" transform="translate(73 91)">
+        <path d="M17 25V3m0 0-7 7m7-7 7 7" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M6 17v8h22v-8" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+    </g>
+  </svg>
+);
+
+const VideoGlyph = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className="video-glyph"><path d="m15 10 5-2v8l-5-2" /><rect x="3" y="6" width="12" height="12" rx="2" /><path d="m8 10 3 2-3 2z" /></svg>
+);
+
+const DownloadGlyph = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className="button-glyph"><path d="M12 3v12m0 0 5-5m-5 5-5-5" /><path d="M5 21h14" /></svg>
+);
+
+const formatSize = (bytes: number) => {
+  if (bytes === 0) return "0 Bytes";
+  const units = ["Bytes", "KB", "MB", "GB"];
+  const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  return `${parseFloat((bytes / 1024 ** index).toFixed(2))} ${units[index]}`;
+};
 
 export const Mp4ToMp3 = () => {
   const { t } = useTranslation();
-  
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<File | null>(null);
+  const resultFileNameRef = useRef("");
+  const [file, setFile] = useState<File | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
-  const resultFileNameRef = useRef<string>("");
-  
   const [currentProgress, setCurrentProgress] = useState(0);
   const [isConverting, setIsConverting] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
-  const [bitrate, setBitrate] = useState<'128k' | '192k' | '320k'>('192k');
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [bitrate, setBitrate] = useState<Bitrate>("192k");
 
-  const forceUpdate = useForceUpdate();
-
-  const handleFile = (file: File) => {
-    if (!file.type.startsWith("video/")) {
-      messageApi.error(t("error") + ": Please upload a valid video file.");
+  const handleFile = (nextFile: File) => {
+    if (!nextFile.type.startsWith("video/")) {
+      messageApi.error(`${t("error")}: Please upload a valid video file.`);
       return;
     }
-    fileRef.current = file;
-    resultFileNameRef.current = file.name.replace(/\.[^.]+$/, ".mp3");
+    fileRef.current = nextFile;
+    resultFileNameRef.current = nextFile.name.replace(/\.[^.]+$/, ".mp3");
+    setFile(nextFile);
     setDownloadUrl(null);
     setCurrentProgress(0);
-    forceUpdate();
   };
 
-  const onFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (files && files.length > 0) {
-      handleFile(files[0]);
-    }
-  };
-
-  const onDragOver = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(true);
-  };
-
-  const onDragLeave = () => {
-    setIsDragOver(false);
-  };
-
-  const onDrop = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    const files = e.dataTransfer.files;
-    if (files && files.length > 0) {
-      handleFile(files[0]);
-    }
-  };
-
-  const triggerFileSelect = () => {
-    if (isConverting) return;
-    fileInputRef.current?.click();
-  };
-
-  const removeFile = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const clearFile = () => {
+    if (downloadUrl) URL.revokeObjectURL(downloadUrl);
     fileRef.current = null;
+    setFile(null);
     setDownloadUrl(null);
     setCurrentProgress(0);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
-    forceUpdate();
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleConvert = async () => {
-    if (!fileRef.current) return;
-    
+    const sourceFile = fileRef.current;
+    if (!sourceFile) return;
+    setIsConverting(true);
+    setDownloadUrl(null);
+    setCurrentProgress(0);
     try {
-      setIsConverting(true);
-      setDownloadUrl(null);
-      setCurrentProgress(0);
-
-      const file = fileRef.current;
-
-      const mp3Blob = await extractAudioFromVideo(file, {
-        bitrate,
-        onProgress: (progress) => {
-          setCurrentProgress(progress);
-        }
-      });
-
-      const url = URL.createObjectURL(mp3Blob);
-      setDownloadUrl(url);
+      const mp3Blob = await extractAudioFromVideo(sourceFile, { bitrate, onProgress: setCurrentProgress });
+      setDownloadUrl(URL.createObjectURL(mp3Blob));
       setCurrentProgress(100);
-      setIsConverting(false);
-      messageApi.success(t("success"));
-    } catch (e: any) {
-      console.error(e);
-      setIsConverting(false);
+    } catch (error) {
+      console.error(error);
       setCurrentProgress(0);
-      messageApi.error(t("error") + (e.message ? `: ${e.message}` : ''));
+      messageApi.error(`${t("error")}${error instanceof Error && error.message ? `: ${error.message}` : ""}`);
+    } finally {
+      setIsConverting(false);
     }
   };
 
@@ -109,213 +103,47 @@ export const Mp4ToMp3 = () => {
     link.download = resultFileNameRef.current;
     document.body.appendChild(link);
     link.click();
-    document.body.removeChild(link);
+    link.remove();
   };
 
-  const formatSize = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  const onDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragOver(false);
+    const droppedFile = event.dataTransfer.files[0];
+    if (droppedFile) handleFile(droppedFile);
+  };
+
+  const onInputChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = event.target.files?.[0];
+    if (selectedFile) handleFile(selectedFile);
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '2rem 1rem' }} className="animate-fade-in">
-      {/* Title Hero */}
-      <div style={{ textAlign: 'center', padding: '3.5rem 0 2.5rem 0', maxWidth: '650px' }}>
-        <h2 style={{ 
-          fontFamily: 'var(--font-display)', 
-          fontSize: '3rem', 
-          fontWeight: 800, 
-          letterSpacing: '-0.02em', 
-          marginBottom: '1rem', 
-          background: 'linear-gradient(135deg, #3b82f6 0%, #10b981 100%)', 
-          WebkitBackgroundClip: 'text', 
-          WebkitTextFillColor: 'transparent' 
-        }}>
-          {t('title')}
-        </h2>
-        <p style={{ fontSize: '1.05rem', color: 'var(--text-secondary)', lineHeight: '1.6' }}>
-          {t('subtitle')}
-        </p>
-      </div>
-
-      {/* Main Interactive Card */}
-      <div className="dashboard-card" style={{ width: '100%', maxWidth: '680px' }}>
-        
-        {/* Drag and drop zone */}
-        {!fileRef.current ? (
-          <div 
-            className={`dropzone ${isDragOver ? 'dragover' : ''}`}
-            onDragOver={onDragOver}
-            onDragLeave={onDragLeave}
-            onDrop={onDrop}
-            onClick={triggerFileSelect}
-          >
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              style={{ display: 'none' }} 
-              onChange={onFileInputChange}
-              accept="video/*"
-            />
-            <div className="dropzone-icon">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="17 8 12 3 7 8" />
-                <line x1="12" y1="3" x2="12" y2="15" />
-              </svg>
-            </div>
-            <div>
-              <p className="dropzone-title">{isDragOver ? t('drag_active') : t('drag_instructions')}</p>
-              <p className="dropzone-desc" style={{ marginTop: '0.5rem' }}>{t('support_formats')}</p>
-            </div>
+    <main className="workspace animate-fade-in">
+      <section className="hero" aria-labelledby="page-title">
+        <div className="eyebrow"><span className="status-dot" /> LOCAL MEDIA TOOL</div>
+        <h1 id="page-title">{t("title")}</h1>
+        <p>{t("subtitle")}</p>
+      </section>
+      <section className={`extractor-card ${isDragOver ? "is-dragging" : ""}`} aria-label="Audio extraction workspace">
+        {!file ? (
+          <div className="upload-zone" onDragOver={(event) => { event.preventDefault(); setIsDragOver(true); }} onDragLeave={() => setIsDragOver(false)} onDrop={onDrop} onClick={() => fileInputRef.current?.click()} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " " ) fileInputRef.current?.click(); }}>
+            <input ref={fileInputRef} className="sr-only" type="file" accept="video/*" onChange={onInputChange} />
+            <div className="cube-stage" aria-hidden="true"><UploadCube /></div>
+            <div className="upload-copy"><strong>{isDragOver ? t("drag_active") : t("drag_instructions")}</strong><span>{t("support_formats")}</span></div>
           </div>
         ) : (
-          /* File Preview Panel */
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-            <div className="file-preview">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M23 7a2 2 0 0 0-2.45-1.45L16 7V5a2 2 0 0 0-2-2H2a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2l4.55 1.45A2 2 0 0 0 23 17V7z" />
-              </svg>
-              <div className="file-info">
-                <p className="file-name">{fileRef.current.name}</p>
-                <p className="file-meta">{formatSize(fileRef.current.size)}</p>
-              </div>
-              {!isConverting && !downloadUrl && (
-                <button className="btn-icon-only" onClick={removeFile} title={t('reset')}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
-                </button>
-              )}
-            </div>
-
-            {/* Bitrate Selector (Only show before conversion is done) */}
-            {!downloadUrl && !isConverting && (
-              <div className="option-group">
-                <p className="option-title">{t('bitrate')}</p>
-                <div className="bitrate-options">
-                  <button 
-                    className={`bitrate-btn ${bitrate === '128k' ? 'active' : ''}`}
-                    onClick={() => setBitrate('128k')}
-                  >
-                    128 kbps (Standard)
-                  </button>
-                  <button 
-                    className={`bitrate-btn ${bitrate === '192k' ? 'active' : ''}`}
-                    onClick={() => setBitrate('192k')}
-                  >
-                    192 kbps (High Quality)
-                  </button>
-                  <button 
-                    className={`bitrate-btn ${bitrate === '320k' ? 'active' : ''}`}
-                    onClick={() => setBitrate('320k')}
-                  >
-                    320 kbps (Super Quality)
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Conversion status & Progress bar */}
-            {isConverting && (
-              <div className="progress-card">
-                <div className="progress-header">
-                  <span className="progress-status">
-                    {t('converting')}
-                  </span>
-                  <span className="progress-percentage">{currentProgress}%</span>
-                </div>
-                <div className="progress-track">
-                  <div className="progress-fill" style={{ width: `${currentProgress}%` }}></div>
-                </div>
-                
-                <div className="waveform-loader">
-                  <div className="wave-bar"></div>
-                  <div className="wave-bar"></div>
-                  <div className="wave-bar"></div>
-                  <div className="wave-bar"></div>
-                  <div className="wave-bar"></div>
-                </div>
-              </div>
-            )}
-
-            {/* Extracted Audio Player & Reset Option */}
-            {downloadUrl && (
-              <div className="audio-player-wrapper animate-fade-in">
-                <span className="audio-player-title">Preview Extracted Audio</span>
-                <audio controls src={downloadUrl} className="custom-audio" />
-                
-                <button 
-                  onClick={removeFile}
-                  style={{
-                    alignSelf: 'flex-start',
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'var(--primary)',
-                    cursor: 'pointer',
-                    fontSize: '0.85rem',
-                    fontWeight: 600,
-                    marginTop: '0.5rem',
-                    padding: '2px 6px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '4px'
-                  }}
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="1 4 1 10 7 10" />
-                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
-                  </svg>
-                  {t('reset')}
-                </button>
-              </div>
-            )}
-
-            {/* Main Action Buttons */}
-            <div>
-              {downloadUrl ? (
-                <button className="btn-success-modern" onClick={handleDownload}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                    <polyline points="7 10 12 15 17 10" />
-                    <line x1="12" y1="15" x2="12" y2="3" />
-                  </svg>
-                  {t('download')}
-                </button>
-              ) : (
-                <button
-                  className="btn-modern"
-                  onClick={handleConvert}
-                  disabled={isConverting}
-                >
-                  {!isConverting && (
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M4 11a9 9 0 0 1 9 9" />
-                      <path d="M4 4a16 16 0 0 1 16 16" />
-                      <circle cx="5" cy="19" r="1" />
-                    </svg>
-                  )}
-                  {isConverting ? t('converting') : t('start')}
-                </button>
-              )}
-            </div>
-
+          <div className="selected-workflow">
+            <div className="file-row"><div className="file-icon"><VideoGlyph /></div><div className="file-details"><strong title={file.name}>{file.name}</strong><span>{formatSize(file.size)} · MP4 video</span></div>{!isConverting && !downloadUrl && <button className="quiet-button" onClick={clearFile} aria-label={t("reset")}>Remove</button>}</div>
+            {!downloadUrl && !isConverting && <div className="bitrate-section"><div className="section-label"><span>{t("bitrate")}</span><span className="section-hint">MP3</span></div><div className="bitrate-options" role="radiogroup" aria-label={t("bitrate")}>{(["128k", "192k", "320k"] as Bitrate[]).map((value) => <button key={value} className={`bitrate-option ${bitrate === value ? "is-selected" : ""}`} onClick={() => setBitrate(value)} role="radio" aria-checked={bitrate === value}><strong>{value.replace("k", "")}</strong><span>kbps</span></button>)}</div></div>}
+            {isConverting && <div className="progress-panel" aria-live="polite"><div className="progress-heading"><span>{t("converting")}</span><strong>{currentProgress}%</strong></div><div className="progress-track"><span style={{ width: `${currentProgress}%` }} /></div><div className="waveform" aria-hidden="true">{[1, 2, 3, 4, 5, 6, 7].map((bar) => <i key={bar} />)}</div></div>}
+            {downloadUrl && <div className="audio-preview"><div className="section-label"><span>Preview extracted audio</span><span className="success-label">READY</span></div><audio controls src={downloadUrl} /><button className="quiet-button" onClick={clearFile}>↺ {t("reset")}</button></div>}
+            <button className={`primary-button ${downloadUrl ? "is-success" : ""}`} onClick={downloadUrl ? handleDownload : handleConvert} disabled={isConverting}>{downloadUrl ? <><DownloadGlyph />{t("download")}</> : isConverting ? t("converting") : t("start")}</button>
           </div>
         )}
-      </div>
-
-      {/* Security Privacy Note */}
-      <div className="privacy-badge">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-        </svg>
-        <span>{t('privacy_note')}</span>
-      </div>
-    </div>
+      </section>
+      <div className="privacy-note"><span className="lock-icon">⌁</span>{t("privacy_note")}</div>
+      <div className="workflow-meta"><span>Runs in your browser</span><span className="meta-divider" /><span>No upload required</span></div>
+    </main>
   );
 };

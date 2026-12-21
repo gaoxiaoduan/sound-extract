@@ -3,6 +3,7 @@ import { PhGithubLogoLight } from "../assets/svg/PhGithubLogoLight.tsx";
 
 export const Navbar = () => {
   const { i18n } = useTranslation();
+  const isChinese = i18n.language.startsWith("zh");
 
   const toggleLanguage = () => {
     const nextLang = i18n.language.startsWith("zh") ? "en" : "zh";
@@ -10,47 +11,21 @@ export const Navbar = () => {
   };
 
   return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: '1rem 2rem',
-      background: 'rgba(15, 23, 42, 0.8)',
-      backdropFilter: 'blur(10px)',
-      borderBottom: '1px solid rgba(255,255,255,0.1)',
-      position: 'sticky',
-      top: 0,
-      zIndex: 50
-    }}>
-      <div style={{ fontSize: '1.5rem', fontWeight: 'bold', background: 'linear-gradient(to right, #3b82f6, #10b981)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-        sound-extract
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-        <button 
-          onClick={toggleLanguage}
-          style={{
-            background: 'transparent',
-            border: '1px solid rgba(255,255,255,0.2)',
-            color: '#fff',
-            padding: '0.25rem 0.75rem',
-            borderRadius: '4px',
-            cursor: 'pointer',
-            fontSize: '0.875rem'
-          }}
-        >
-          {i18n.language.startsWith("zh") ? "English" : "中文"}
+    <header className="site-header">
+      <a className="brand" href="/" aria-label="sound-extract home">
+        <span className="brand-mark" aria-hidden="true"><span /></span>
+        <span>sound-extract</span>
+      </a>
+      <nav className="nav-actions" aria-label="Site navigation">
+        <button className="language-toggle" onClick={toggleLanguage} aria-label={isChinese ? "Switch to English" : "切换到中文"}>
+          <span className={isChinese ? "is-active" : ""}>中文</span>
+          <span className="toggle-divider">/</span>
+          <span className={!isChinese ? "is-active" : ""}>EN</span>
         </button>
-
-        <a
-          href="https://github.com/gaoxiaoduan/sound-extract"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ color: '#fff' }}
-        >
-          <PhGithubLogoLight className="h-6 w-6" />
+        <a className="icon-link" href="https://github.com/gaoxiaoduan/sound-extract" target="_blank" rel="noopener noreferrer" aria-label="Open GitHub repository">
+          <PhGithubLogoLight className="github-icon" />
         </a>
-      </div>
-    </div>
+      </nav>
+    </header>
   );
 };
