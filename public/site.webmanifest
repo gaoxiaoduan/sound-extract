@@ -1,0 +1,10 @@
+{
+  "name": "Sound Extract",
+  "short_name": "Sound Extract",
+  "description": "Free, private video to MP3 conversion in your browser.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050505",
+  "theme_color": "#050505",
+  "lang": "en"
+}

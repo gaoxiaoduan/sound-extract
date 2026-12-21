@@ -144,6 +144,33 @@ export const Mp4ToMp3 = () => {
       </section>
       <div className="privacy-note"><span className="lock-icon">⌁</span>{t("privacy_note")}</div>
       <div className="workflow-meta"><span>Runs in your browser</span><span className="meta-divider" /><span>No upload required</span></div>
+      <section className="seo-content" aria-labelledby="how-it-works">
+        <div className="seo-section-heading">
+          <span className="eyebrow seo-eyebrow">{t("guide_label")}</span>
+          <h2 id="how-it-works">{t("guide_title")}</h2>
+          <p>{t("guide_description")}</p>
+        </div>
+        <div className="steps-grid">
+          {[1, 2, 3].map((step) => (
+            <article className="step-card" key={step}>
+              <span className="step-number">0{step}</span>
+              <h3>{t(`step_${step}_title`)}</h3>
+              <p>{t(`step_${step}_description`)}</p>
+            </article>
+          ))}
+        </div>
+        <div className="faq-section">
+          <h2>{t("faq_title")}</h2>
+          <div className="faq-list">
+            {[1, 2, 3, 4].map((item) => (
+              <details key={item}>
+                <summary>{t(`faq_${item}_question`)}</summary>
+                <p>{t(`faq_${item}_answer`)}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
     </main>
   );
 };
